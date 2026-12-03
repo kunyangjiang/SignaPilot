@@ -258,6 +258,7 @@
       </nav>
       <span class="sp"></span>
       <button class="search-btn" type="button" data-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><span>搜索</span><kbd>/</kbd></button>
+      <a class="pilot" href="https://pilot-hub.pages.dev/?from=SignaPilot" onclick="PilotBridge.back(event)" aria-label="回到 Pilot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5L4.5 11 9 15.5"/><path d="M4.5 11h9.5a5 5 0 0 1 0 10h-2"/></svg><span>Pilot</span></a>
     </div></header>`);
   body.insertAdjacentHTML('beforeend', `
     <nav class="tabbar" aria-label="底部导航">

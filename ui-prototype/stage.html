@@ -7,12 +7,59 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="SignaPilot">
-<link rel="stylesheet" href="assets/site.css?v=99">
+<link rel="stylesheet" href="assets/site.css?v=100">
 <script>try{if(localStorage.getItem('sp-day')==='1')document.documentElement.classList.add('day')}catch(e){}</script>
+<script>
+/* Pilot 母站桥接（放在 <head> 里尽早执行，内联）。
+   从母站进来（地址带 ?via=pilot）：屏幕先是母站的钴蓝两扇幕、中间一条亮线，亮线收起、两扇幕从中线上下拉开。
+   回母站：两扇幕从上下合到中线、亮线展开，再跳到母站并带上 ?from=站名，母站据此回到这个频道。
+   每个站只改 NAME 一处；HUB 是母站地址。 */
+(function () {
+  var HUB = 'https://pilot-hub.pages.dev/', NAME = 'SignaPilot', C = '#1A28B0', L = '#F4F5FF';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var href = HUB + '?from=' + NAME;
+  var css = '.pb{position:fixed;inset:0;z-index:2147483646;pointer-events:none}' +
+    '.pb i{position:absolute;left:0;right:0;height:50.5%;background:' + C + ';transition:transform .82s cubic-bezier(.76,0,.18,1)}' +
+    '.pb i:first-child{top:0}.pb i:nth-child(2){bottom:0}' +
+    '.pb b{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:' + L + ';box-shadow:0 0 18px 2px rgba(244,245,255,.55);transition:transform .46s cubic-bezier(.6,0,.2,1),opacity .46s}' +
+    '.pb.open i:first-child{transform:translateY(-101%)}.pb.open i:nth-child(2){transform:translateY(101%)}' +
+    '.pb.open b{transform:scaleX(0);opacity:0}' +
+    '.pb.open i{transition-delay:.16s}.pb:not(.open) b{transition-delay:.5s}';
+  function mount(open) {
+    var st = document.getElementById('pb-css');
+    if (!st) { st = document.createElement('style'); st.id = 'pb-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
+    var el = document.createElement('div'); el.className = 'pb' + (open ? ' open' : ''); el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<i></i><i></i><b></b>'; document.documentElement.appendChild(el); return el;
+  }
+  /* 进站 */
+  var q = new URLSearchParams(location.search);
+  if (q.get('via') === 'pilot') {
+    q.delete('via'); var s = q.toString();
+    try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) {}
+    if (!reduce) {
+      var el = mount(false), done = false;
+      var open = function () { if (done) return; done = true; requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('open'); setTimeout(function () { el.remove(); }, 1200); }); }); };
+      addEventListener('load', function () { setTimeout(open, 60); });
+      setTimeout(open, 1400);
+    }
+  }
+  /* 回母站 */
+  function back(e) {
+    if (e) { if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); }
+    if (reduce) { location.href = href; return; }
+    var el = mount(true); el.getBoundingClientRect();
+    requestAnimationFrame(function () { el.classList.remove('open'); });
+    setTimeout(function () { location.href = href; }, 1020);
+  }
+  /* 从母站按浏览器后退回来时，页面可能还停在合幕的样子 */
+  addEventListener('pageshow', function (e) { if (e.persisted) { var p = document.querySelectorAll('.pb'); for (var i = 0; i < p.length; i++) p[i].remove(); } });
+  window.PilotBridge = { hub: HUB, href: href, back: back };
+})();
+</script>
 </head>
 <body data-page="stage" data-dept="k">
 <main id="stage"></main>
 <script src="assets/data.js?v=76"></script>
-<script src="assets/site.js?v=99"></script>
+<script src="assets/site.js?v=100"></script>
 </body>
 </html>
