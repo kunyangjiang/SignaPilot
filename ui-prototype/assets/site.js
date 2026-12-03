@@ -1755,7 +1755,14 @@
       function continueLinks() {
         initial.forEach(([a, href, text]) => { a.setAttribute('href', href); a.textContent = text; a.removeAttribute('title'); });
         const last = (kind, list) => {
-          const id = store.get('sp-last:' + kind), i = list.findIndex(x => x.id === id);
+          let id = store.get('sp-last:' + kind);
+          // Places saved before this link existed carry no "last opened" mark: take the furthest one along the route.
+          if (!list.some(x => x.id === id)) {
+            let keys = []; try { keys = Object.keys(localStorage); } catch (e) { /* storage blocked */ }
+            const read = new Set(keys.filter(k => k.startsWith(`sp-read:${kind}:`)).map(k => k.slice(`sp-read:${kind}:`.length)));
+            id = (list.filter(x => read.has(x.id)).pop() || {}).id;
+          }
+          const i = list.findIndex(x => x.id === id);
           if (i < 0) return null;
           let r = 0; try { r = (JSON.parse(localStorage.getItem(`sp-read:${kind}:${id}`) || 'null') || {}).r || 0; } catch (e) { /* no place */ }
           return r >= 0.98 ? (list[i + 1] ? { item: list[i + 1], next: true } : null) : { item: list[i], next: false };
