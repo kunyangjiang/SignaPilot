@@ -177,6 +177,9 @@
     get() { try { return JSON.parse(localStorage.getItem(READ_KEY) || 'null'); } catch (e) { return null; } },
     set(v) { try { if (v) localStorage.setItem(READ_KEY, JSON.stringify(v)); else localStorage.removeItem(READ_KEY); } catch (e) { /* not remembered */ } },
   };
+  // The home page's two links become "continue" links: one for lessons, one for stories. Opening an article makes it
+  // the one to continue, like an e-reader; the place inside it is the reading position above.
+  if (readerNow) store.set('sp-last:' + page, readId);
   // Until the saved place has been restored, scrolling must not overwrite it (the page is still growing as text and fonts arrive).
   let holdSave = readerNow && !!reading.get();
   if (holdSave) setTimeout(() => { holdSave = false; }, 6000);
@@ -1743,6 +1746,27 @@
         { o: 0, x: 23, y: 21, r: -5, t: '读符号', href: 'knowledge.html#p1' }, { o: 2, x: 77, y: 26, r: 5, t: '走进历史', href: 'knowledge.html#p2' },
         { o: 7, x: 24, y: 76, r: 5, t: '现代的变化', href: 'knowledge.html#p3' }, { o: 8, x: 77, y: 72, r: -4, t: '比较与判断', href: 'knowledge.html#p4' },
       ].map(door).join('');
+
+      // Continue reading, without adding anything to the page: each of the two links keeps its place and look and only
+      // changes its words. Never read anything: the first lesson, all stories. Partly read: back into it. Read to the end:
+      // the next one. Course titles are too long for this row, so lessons go by number; the full title is in the tooltip.
+      const [toLesson, toCases] = $$('.e-cta a');
+      const initial = [[toLesson, toLesson.getAttribute('href'), toLesson.textContent], [toCases, toCases.getAttribute('href'), toCases.textContent]];
+      function continueLinks() {
+        initial.forEach(([a, href, text]) => { a.setAttribute('href', href); a.textContent = text; a.removeAttribute('title'); });
+        const last = (kind, list) => {
+          const id = store.get('sp-last:' + kind), i = list.findIndex(x => x.id === id);
+          if (i < 0) return null;
+          let r = 0; try { r = (JSON.parse(localStorage.getItem(`sp-read:${kind}:${id}`) || 'null') || {}).r || 0; } catch (e) { /* no place */ }
+          return r >= 0.98 ? (list[i + 1] ? { item: list[i + 1], next: true } : null) : { item: list[i], next: false };
+        };
+        const l = last('lesson', D.allCourses);
+        if (l) { toLesson.href = lessonHref(l.item.id); toLesson.textContent = `${l.next ? '下一课' : '接着读'} ${l.item.id}`; toLesson.title = l.item.title; }
+        const c = last('case', D.cases);
+        if (c) { toCases.href = caseHref(c.item.id); toCases.textContent = `${c.next ? '下一篇' : '接着读'}《${c.item.title}》`; toCases.title = c.item.title; }
+      }
+      continueLinks();
+      addEventListener('pageshow', e => { if (e.persisted) continueLinks(); });
 
       const home = $('.home');
       const restart = field(home, (W, H, rect) => {
